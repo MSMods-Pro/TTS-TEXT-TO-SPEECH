@@ -1,13 +1,218 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>My Google AI Studio App</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neural TTS Engine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        gray: {
+                            900: '#111827',
+                            800: '#1f2937',
+                            700: '#374151',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen font-sans selection:bg-purple-500 selection:text-white flex items-center justify-center p-6">
+    <div class="w-full max-w-3xl">
+        <header class="mb-10 text-center">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 mb-4 tracking-tight">
+                Neural TTS
+            </h1>
+            <p class="text-gray-400 text-lg">Generate realistic voiceovers for YouTube</p>
+        </header>
 
+        <main class="bg-gray-800/50 backdrop-blur-xl rounded-2xl shadow-2xl p-6 md:p-8 border border-gray-700">
+            <form id="ttsForm" class="space-y-6">
+                <div>
+                    <label for="text" class="block text-sm font-medium text-gray-300 mb-2">Script</label>
+                    <textarea 
+                        id="text" 
+                        name="text" 
+                        rows="5" 
+                        required 
+                        class="w-full bg-gray-900/80 border border-gray-600 rounded-xl p-4 text-white placeholder-gray-500 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all outline-none resize-y" 
+                        placeholder="Enter your YouTube script here..."></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label for="voice" class="block text-sm font-medium text-gray-300 mb-2">Voice</label>
+                        <select 
+                            id="voice" 
+                            name="voice" 
+                            class="w-full bg-gray-900/80 border border-gray-600 rounded-xl p-3 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all outline-none appearance-none cursor-pointer">
+                            <optgroup label="English (US)">
+                                <option value="en-US-AriaNeural">Aria (Female)</option>
+                                <option value="en-US-GuyNeural">Guy (Male)</option>
+                                <option value="en-US-ChristopherNeural" selected>Christopher (Male)</option>
+                                <option value="en-US-EricNeural">Eric (Male)</option>
+                            </optgroup>
+                            <optgroup label="English (UK)">
+                                <option value="en-GB-SoniaNeural">Sonia (Female)</option>
+                                <option value="en-GB-RyanNeural">Ryan (Male)</option>
+                            </optgroup>
+                            <optgroup label="Hindi (India)">
+                                <option value="hi-IN-SwaraNeural">Swara (Female)</option>
+                                <option value="hi-IN-MadhurNeural">Madhur (Male)</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="rate" class="block text-sm font-medium text-gray-300 mb-2 flex justify-between">
+                            Speed <span class="text-purple-400 font-mono"><span id="rateValue">+0</span>%</span>
+                        </label>
+                        <input 
+                            type="range" 
+                            id="rate" 
+                            min="-100" 
+                            max="100" 
+                            value="0" 
+                            class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-blue-500 mt-3">
+                    </div>
+
+                    <div>
+                        <label for="pitch" class="block text-sm font-medium text-gray-300 mb-2 flex justify-between">
+                            Pitch <span class="text-purple-400 font-mono"><span id="pitchValue">+0</span>Hz</span>
+                        </label>
+                        <input 
+                            type="range" 
+                            id="pitch" 
+                            min="-100" 
+                            max="100" 
+                            value="0" 
+                            class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-purple-500 mt-3">
+                    </div>
+                </div>
+
+                <button 
+                    type="submit" 
+                    id="generateBtn" 
+                    class="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold py-4 px-8 rounded-xl transition-all duration-300 shadow-lg flex justify-center items-center group disabled:opacity-70 disabled:cursor-not-allowed">
+                    <span id="btnText">Generate Audio</span>
+                    <svg id="loadingSpinner" class="animate-spin h-5 w-5 text-white hidden ml-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                </button>
+            </form>
+
+            <div id="errorContainer" class="mt-4 p-4 bg-red-900/50 border border-red-500 rounded-xl text-red-200 text-sm hidden">
+            </div>
+
+            <div id="resultContainer" class="mt-8 pt-8 border-t border-gray-700 hidden animate-fade-in">
+                <h3 class="text-lg font-medium text-gray-300 mb-4">Your Audio</h3>
+                <div class="flex flex-col sm:flex-row items-center gap-4 bg-gray-900/80 p-4 rounded-xl border border-gray-700/50">
+                    <audio id="audioPlayer" controls class="w-full sm:flex-1 rounded-full outline-none"></audio>
+                    <a 
+                        id="downloadBtn" 
+                        href="#" 
+                        download="youtube_voice.mp3" 
+                        class="w-full sm:w-auto bg-gray-700 hover:bg-gray-600 text-white font-medium py-3 px-6 rounded-xl transition duration-300 flex items-center justify-center gap-2 whitespace-nowrap">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        Download MP3
+                    </a>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const formatValue = (val) => val > 0 ? `+${val}` : `${val}`;
+
+        const rateSlider = document.getElementById('rate');
+        const pitchSlider = document.getElementById('pitch');
+        const rateValue = document.getElementById('rateValue');
+        const pitchValue = document.getElementById('pitchValue');
+
+        rateSlider.addEventListener('input', (e) => {
+            rateValue.textContent = formatValue(e.target.value);
+        });
+        
+        pitchSlider.addEventListener('input', (e) => {
+            pitchValue.textContent = formatValue(e.target.value);
+        });
+
+        document.getElementById('ttsForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = document.getElementById('generateBtn');
+            const btnText = document.getElementById('btnText');
+            const spinner = document.getElementById('loadingSpinner');
+            const resultContainer = document.getElementById('resultContainer');
+            const errorContainer = document.getElementById('errorContainer');
+            const audioPlayer = document.getElementById('audioPlayer');
+            const downloadBtn = document.getElementById('downloadBtn');
+
+            btn.disabled = true;
+            btnText.textContent = 'Generating...';
+            spinner.classList.remove('hidden');
+            resultContainer.classList.add('hidden');
+            errorContainer.classList.add('hidden');
+
+            const text = document.getElementById('text').value;
+            const voice = document.getElementById('voice').value;
+            const rate = `${formatValue(rateSlider.value)}%`;
+            const pitch = `${formatValue(pitchSlider.value)}Hz`;
+
+            const formData = new FormData();
+            formData.append('text', text);
+            formData.append('voice', voice);
+            formData.append('rate', rate);
+            formData.append('pitch', pitch);
+
+            try {
+                const response = await fetch('/api/tts', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    let errorMsg = 'Failed to generate audio';
+                    try {
+                        const errData = await response.json();
+                        errorMsg = errData.detail || errorMsg;
+                    } catch(e) {}
+                    throw new Error(errorMsg);
+                }
+
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+                
+                audioPlayer.src = url;
+                downloadBtn.href = url;
+                
+                resultContainer.classList.remove('hidden');
+            } catch (error) {
+                errorContainer.textContent = error.message;
+                errorContainer.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btnText.textContent = 'Generate Audio';
+                spinner.classList.add('hidden');
+            }
+        });
+    </script>
+    <style>
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</body>
+</html>
